@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>素養導向教學題庫｜刷題複習網頁</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --primary: #5746e3;
+    --primary-soft: #eeedfc;
+    --text: #1f2430;
+    --muted: #647087;
+    --border: #e3e7f0;
+    --ok: #15803d;
+    --ok-bg: #dcfce7;
+    --bad: #b91c1c;
+    --bad-bg: #fee2e2;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --radius: 14px;
+    --shadow: 0 4px 18px rgba(31, 36, 48, 0.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  header {
+    background: linear-gradient(135deg, #4b3bd4 0%, #6d5ce7 100%);
+    color: #fff;
+    padding: 20px 16px 24px;
+    box-shadow: 0 2px 12px rgba(75, 59, 212, 0.25);
+  }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 16px; }
+  header h1 { margin: 0 0 6px; font-size: 1.45rem; letter-spacing: 0.5px; }
+  header p { margin: 0; opacity: 0.92; font-size: 0.92rem; }
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .stat {
+    background: rgba(255,255,255,0.16);
+    border-radius: 10px;
+    padding: 8px 12px;
+    text-align: center;
+  }
+  .stat .num { font-size: 1.2rem; font-weight: 700; display: block; }
+  .stat .lbl { font-size: 0.78rem; opacity: 0.9; }
+  main { padding: 20px 0 60px; }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  button, .file-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  button:hover, .file-btn:hover { border-color: var(--primary); color: var(--primary); }
+  button.active, button.primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+  button.primary:hover { filter: brightness(1.06); color: #fff; }
+  button.danger { color: var(--bad); border-color: #f5c2c2; }
+  button.danger:hover { background: var(--bad-bg); border-color: var(--bad); }
+  .file-btn input { display: none; }
+  .progress-wrap {
+    margin-top: 12px;
+    background: #e9ecf5;
+    height: 8px;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: var(--primary);
+    width: 0%;
+    transition: width 0.25s ease;
+  }
+  .q-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 99px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+  .badge.wrong { background: var(--bad-bg); color: var(--bad); }
+  .q-text {
+    font-size: 1.08rem;
+    font-weight: 600;
+    white-space: pre-wrap;
+    margin-bottom: 16px;
+    line-height: 1.7;
+  }
+  .options { display: grid; gap: 10px; }
+  .opt {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    background: #fff;
+    text-align: left;
+    font-size: 0.98rem;
+    line-height: 1.55;
+    transition: all 0.15s ease;
+    width: 100%;
+  }
+  .opt:hover:not(:disabled) {
+    border-color: var(--primary);
+    background: #f8f7ff;
+  }
+  .opt .key {
+    flex: 0 0 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #eff2f8;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    margin-top: 1px;
+  }
+  .opt.correct {
+    border-color: var(--ok);
+    background: var(--ok-bg);
+    color: #064e3b;
+  }
+  .opt.correct .key { background: var(--ok); color: #fff; }
+  .opt.incorrect {
+    border-color: var(--bad);
+    background: var(--bad-bg);
+    color: #7f1d1d;
+  }
+  .opt.incorrect .key { background: var(--bad); color: #fff; }
+  .feedback {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    display: none;
+  }
+  .feedback.ok { display: block; background: var(--ok-bg); color: #065f46; border: 1px solid #86efac; }
+  .feedback.bad { display: block; background: var(--bad-bg); color: #991b1b; border: 1px solid #fca5a5; }
+  .nav-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 18px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .grid-title { font-size: 0.9rem; font-weight: 600; color: var(--muted); margin-bottom: 10px; }
+  .q-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+    gap: 6px;
+  }
+  .q-dot {
+    padding: 6px 0;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    justify-content: center;
+    border: 1px solid var(--border);
+    background: #fff;
+  }
+  .q-dot.current { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(87,70,227,0.2); font-weight: 700; }
+  .q-dot.ok { background: var(--ok-bg); border-color: #86efac; color: var(--ok); }
+  .q-dot.bad { background: var(--bad-bg); border-color: #fca5a5; color: var(--bad); }
+  .import-note {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: #f8f9fc;
+    border-radius: 8px;
+    border: 1px dashed var(--border);
+  }
+  .empty {
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--muted);
+  }
+  .list-item {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .list-item .q { font-weight: 600; white-space: pre-wrap; margin-bottom: 6px; }
+  .list-item .ans { color: var(--ok); font-weight: 600; font-size: 0.92rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>素養導向教學題庫｜刷題複習網頁</h1>
+    <p>支援單題刷題、錯題本、收藏標記、隨機出題與匯入完整 Google 表單 HTML</p>
+    <div class="stats-bar">
+      <div class="stat"><span class="num" id="statTotal">0</span><span class="lbl">題庫總題數</span></div>
+      <div class="stat"><span class="num" id="statAnswered">0</span><span class="lbl">已作答</span></div>
+      <div class="stat"><span class="num" id="statAccuracy">0%</span><span class="lbl">目前正確率</span></div>
+      <div class="stat"><span class="num" id="statWrong">0</span><span class="lbl">錯題數</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="panel">
+    <div class="controls">
+      <button id="modeAll" class="active" onclick="setMode('all')">全部題目</button>
+      <button id="modeWrong" onclick="setMode('wrong')">只刷錯題</button>
+      <button id="modeStar" onclick="setMode('star')">收藏題目</button>
+      <button id="modeList" onclick="setMode('list')">題庫速覽</button>
+      <button onclick="shuffleDeck()">🔀 隨機洗牌</button>
+      <button id="btnShuffleOpt" onclick="toggleShuffleOpt()">選項亂數：關</button>
+      <label class="file-btn" title="匯入您的完整 Google 表單 HTML 檔案以自動解析全部題目">
+        📂 匯入完整題庫 HTML
+        <input type="file" accept=".html,.htm" onchange="importGoogleFormHTML(event)">
+      </label>
+      <button class="danger" onclick="resetProgress()">清除作答紀錄</button>
+    </div>
+    <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="import-note" id="importNote">
+      目前內建 <strong>22 題</strong>（115.1–115.22）。若您手上有完整的「素養導向教學題庫-全.html」，點上方「<strong>匯入完整題庫 HTML</strong>」即可在瀏覽器本地自動解析並儲存全部題目（包含原本答錯的題目會自動標記）。
+    </div>
+  </div>
+
+  <div class="panel" id="quizPanel"></div>
+
+  <div class="panel" id="navPanel">
+    <div class="grid-title">題號導覽（點擊跳題）</div>
+    <div class="q-grid" id="qGrid"></div>
+  </div>
+</main>
+
+<script>
+const DEFAULT_QUESTIONS = [
+  {
+    "id": "115.1",
+    "q": "規劃校訂課程時，先分析該校學生的學習需求和在地文化特色，再據以擬訂校訂課程目標與內涵。此做法較符合下列何種課程設計模式？",
+    "options": [
+      "目標模式",
+      "歷程模式",
+      "情境模式",
+      "逆向模式"
+    ],
+    "answer": 2,
+    "prevWrong": true
+  },
+  {
+    "id": "115.2",
+    "q": "在課堂中觀察學生討論情形，並記錄討論過程發生的事件和行為，以瞭解學生的溝通與互動能力。此做法屬於下列何種評量方式？",
+    "options": [
+      "軼事記錄",
+      "檔案評量",
+      "辨認測驗",
+      "自陳報告"
+    ],
+    "answer": 0,
+    "prevWrong": true
+  },
+  {
+    "id": "115.3",
+    "q": "根據認知學習理論，教師在教學後安排課後作業提供學生練習，此做法較能達到下列何種目的？",
+    "options": [
+      "透過練習以獲得較佳的考試成績",
+      "增進學生對學習內容的長期記憶",
+      "履行學生在學習上的責任與本分",
+      "有助於家長掌握學生的學習進度"
+    ],
+    "answer": 1,
+    "prevWrong": false
+  },
+  {
+    "id": "115.4",
+    "q": "下列何者是「重理解的課程設計」(Understanding by Design, UbD)的首要步驟？",
+    "options": [
+      "確立預期的學習結果",
+      "設計引起動機的活動",
+      "編選內容豐富的教材",
+      "編製總結性評量試卷"
+    ],
+    "answer": 0,
+    "prevWrong": true
+  },
+  {
+    "id": "115.5",
+    "q": "陳老師在課堂中選擇一則公共議題新聞，讓學生蒐集不同媒體的相關報導，比較與評估其用詞、觀點與資訊來源，並引導學生檢視報導內容是否合理，最後請學生提出證據以支持個人論點。此做法較符合下列何種教學法？",
+    "options": [
+      "價值澄清法",
+      "發現教學法",
+      "問題解決教學法",
+      "批判思考教學法"
+    ],
+    "answer": 3,
+    "prevWrong": true
+  },
+  {
+    "id": "115.6",
+    "q": "李老師在評量過程中，觀察學生的學習表現，並適時提供線索或協助，以便學生能展現最佳表現水準。此做法較屬於下列何種評量？",
+    "options": [
+      "實作評量",
+      "精熟評量",
+      "適性評量",
+      "動態評量"
+    ],
+    "answer": 3,
+    "prevWrong": true
+  },
+  {
+    "id": "115.7",
+    "q": "有關教師角色的敘述，下列何者較符合「問題導向學習」(Problem-Based Learning, PBL)的精神？",
+    "options": [
+      "傾聽學生對探究主題的觀點，並適時提問與挑戰學生的主張",
+      "在學生討論之前先完整講述主題的知識，以提升探究的品質",
+      "扮演專家角色，指導學生針對探究主題蒐集資料並撰寫報告",
+      "強調個人思辨，要求學生獨力完成任務以避免學生相互影響"
+    ],
+    "answer": 0,
+    "prevWrong": false
+  },
+  {
+    "id": "115.8",
+    "q": "有關議題融入教學之做法，下列何者較適切？",
+    "options": [
+      "為維持中立，可避免討論價值與權力議題",
+      "為提升學習效果，可結合在地案例與時事",
+      "為確保議題學習的完整性，應單獨開設課程",
+      "為深化學習，應以學科知識內容為唯一依據"
+    ],
+    "answer": 1,
+    "prevWrong": false
+  },
+  {
+    "id": "115.9",
+    "q": "依據教育部發布之《中小學數位教學指引 3.0》，下列做法何者偏離該指引的核心精神？",
+    "options": [
+      "教師使用生成式 AI 備課時，仍應負起最終內容檢核與課程設計的責任",
+      "為培養學生獨立思考的能力，應禁止學生在作業與報告使用生成式 AI",
+      "學習評量應更重視學習歷程與口試評量，以減少學生對生成式 AI 的依賴",
+      "教師應引導學生瞭解生成式 AI 可能產生錯誤資訊，培養批判性思考能力"
+    ],
+    "answer": 1,
+    "prevWrong": true
+  },
+  {
+    "id": "115.10",
+    "q": "下列哪些敘述較符合現行《十二年國民基本教育課程綱要總綱》有關學習評量結果的應用？\n甲、將學習評量結果作為考核教師教學成效的參考\n乙、將學習評量結果公告於學校網站，以利家長選校參考\n丙、對於學習落後的學生，應調整教材教法與進行補救教學\n丁、對於學習快速的學生，應提供加速、加深、加廣的學習",
+    "options": [
+      "甲乙",
+      "甲丙",
+      "乙丁",
+      "丙丁"
+    ],
+    "answer": 3,
+    "prevWrong": false
+  },
+  {
+    "id": "115.11",
+    "q": "許老師在新學期先以社會計量法掌握班上學生的人際關係和互動情形，再搭配紙筆測驗瞭解學生學習程度，以作為分組的依據。許老師的做法分別屬於下列何種評量？",
+    "options": [
+      "同儕評量、安置性評量",
+      "同儕評量、診斷性評量",
+      "動態評量、安置性評量",
+      "動態評量、診斷性評量"
+    ],
+    "answer": 0,
+    "prevWrong": false
+  },
+  {
+    "id": "115.12",
+    "q": "有關差異化教學的敘述，下列何者正確？",
+    "options": [
+      "差異化教學即是能力分組教學",
+      "教師調整教學以回應學生的個別差異需求",
+      "強調個別教學使每一位學生精熟學習內容",
+      "教師著重訓練學生的學習技巧以通過考試"
+    ],
+    "answer": 1,
+    "prevWrong": false
+  },
+  {
+    "id": "115.13",
+    "q": "為呼應聯合國永續發展目標(SDGs)中的「責任消費及生產」目標，林老師設計「減塑生活」課程。他請學生觀察生活中塑膠製品的使用情況，並提出具體可行的減塑計畫。林老師的做法較符合下列何種課程取向？",
+    "options": [
+      "學科取向",
+      "學生取向",
+      "社會取向",
+      "科技取向"
+    ],
+    "answer": 2,
+    "prevWrong": false
+  },
+  {
+    "id": "115.14",
+    "q": "有關實作評量的做法，下列何者較不適切？",
+    "options": [
+      "依據預期的學習結果選擇適當的學習任務",
+      "設計簡單有趣的學習任務使評量快速有效",
+      "擬定具體明確且適合學生程度的表現標準",
+      "善用評分規準清楚地向學生說明表現期望"
+    ],
+    "answer": 1,
+    "prevWrong": true
+  },
+  {
+    "id": "115.15",
+    "q": "有關常模參照測驗與效標參照測驗的敘述，下列何者正確？",
+    "options": [
+      "常模參照測驗的命題範圍比效標參照測驗窄",
+      "常模參照測驗的學生分數變異程度比效標參照測驗低",
+      "常模參照測驗在解釋分數時是與其他學生表現作比較",
+      "常模參照測驗常用來瞭解學生達成學習內容的精熟程度"
+    ],
+    "answer": 2,
+    "prevWrong": false
+  },
+  {
+    "id": "115.16",
+    "q": "下列哪些教學做法較符合布魯納(J. Bruner)「發現學習」(discovery learning)的精神？\n甲、探索前提供答案，以提升學生主動探索動機\n乙、提供具體操作材料，引導學生自行找出規律\n丙、鼓勵學生比較不同情境中的例子，以歸納共同原則\n丁、提供學生多次練習的機會，以熟練知識概念",
+    "options": [
+      "甲乙",
+      "甲丁",
+      "乙丙",
+      "丙丁"
+    ],
+    "answer": 2,
+    "prevWrong": false
+  },
+  {
+    "id": "115.17",
+    "q": "王老師在公民與社會課堂上進行社區發展單元教學時，分享前往花蓮擔任「鏟子超人」協助救災與清理環境的經驗。學生聽完後受其影響，於課餘時間自發關心學校和社區環境、討論公民責任，參與校園清潔活動。上述情境涉及下列哪些課程？\n甲、正式課程\n乙、潛在課程\n丙、懸缺課程\n丁、空白課程",
+    "options": [
+      "甲乙",
+      "甲丁",
+      "乙丙",
+      "丙丁"
+    ],
+    "answer": 0,
+    "prevWrong": false
+  },
+  {
+    "id": "115.18",
+    "q": "陳老師認為教師的教學角色應由知識傳授者轉變為學習引導者，他在進行「一元一次方程式」教學時，將學生依能力分為三組：加強組學生練習代入法；普通組學生嘗試多元解題策略；快速組學生設計素養導向題型。最後讓三組學生進行學習反思。此做法較符合下列哪些教學理念？\n甲、合作學習\n乙、差異化教學\n丙、建構取向教學\n丁、批判取向教學",
+    "options": [
+      "甲乙",
+      "甲丁",
+      "乙丙",
+      "丙丁"
+    ],
+    "answer": 2,
+    "prevWrong": true
+  },
+  {
+    "id": "115.19",
+    "q": "丘森中學之「家鄉記憶：地方創生專題」校訂課程實施已三年。經課程評鑑後發現：授課教師工作負擔過重，且社區產業因轉型而外移或歇業不少，導致既有教材與現況逐漸脫節。針對此課程的後續做法，下列何者較不適切？",
+    "options": [
+      "重新檢視課程目標，依社區現況與教師專長調整與重組課程",
+      "請教師確實執行原先通過備查的課程計畫，以維持課程的一致性",
+      "考量地方變遷與產業轉型，檢視此校訂課程之價值，評估開設其他校訂課程",
+      "學校組成課程小組，統籌課程修訂及教材編寫，再授權教師參考實施，以減輕教師工作負擔"
+    ],
+    "answer": 1,
+    "prevWrong": false
+  },
+  {
+    "id": "115.20",
+    "q": "許老師進行閱讀教學時，先示範運用預測、提問、澄清及摘要四項閱讀策略，接著讓學生進行小組討論。根據「交互教學法」的原則，下列何者較可能是許老師在小組討論的教學作為？",
+    "options": [
+      "鼓勵學生輪流擔任小老師帶領討論，教師從旁觀察並適時給予引導",
+      "教師隨機加入各小組，並主導討論過程以確保小組的討論不會離題",
+      "為訓練學生獨立自主，即使小組發生衝突，也應全由學生自行解決",
+      "要求小組摘要教師所闡述的文章要點，檢核是否確實理解授課內容"
+    ],
+    "answer": 0,
+    "prevWrong": false
+  },
+  {
+    "id": "115.21",
+    "q": "琳琳在課堂上學到「三角形穩定性」的原理，隨後在童軍課製作四腳瞭望臺模型時，雖然老師未示範製作，但她運用該原理主動在自己設計的四腳瞭望臺轉角處加上「斜撐」(角材)，以解決瞭望臺容易左右晃動的問題。琳琳的學習行為較屬於下列何者？",
+    "options": [
+      "直接模仿(direct modeling)",
+      "綜合模仿(synthesized modeling)",
+      "象徵模仿(symbolic modeling)",
+      "抽象模仿(abstract modeling)"
+    ],
+    "answer": 3,
+    "prevWrong": false
+  },
+  {
+    "id": "115.22",
+    "q": "有關學校課程的敘述，下列何者較不符合學校本位課程發展的精神？",
+    "options": [
+      "閱讀素養課程：結合學校願景、學生圖像及課綱核心素養等，規劃閱讀活動",
+      "食農教育課程：調查學生興趣與能力，並邀請社區農會與家長提供相關資源",
+      "社會情緒學習課程：邀請校外輔導專家主導，研發課程並用量表評估學習成效",
+      "SDGs 議題探究課程：學校依在地情境選擇 SDGs 議題，並由跨學科教師共同備課"
+    ],
+    "answer": 2,
+    "prevWrong": false
+  }
+];
+const STORAGE_KEY = 'literacy_quiz_state_v1';
+const BANK_KEY = 'literacy_quiz_bank_v1';
+const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+let bank = [];
+let state = {
+  answers: {},   // id -> selected index (in original options)
+  wrong: {},     // id -> true
+  stars: {},     // id -> true
+  shuffleOpt: false
+};
+let mode = 'all';
+let deck = [];
+let currentIdx = 0;
+
+function loadData() {
+  try {
+    const savedBank = localStorage.getItem(BANK_KEY);
+    bank = savedBank ? JSON.parse(savedBank) : DEFAULT_QUESTIONS.slice();
+  } catch {
+    bank = DEFAULT_QUESTIONS.slice();
+  }
+  try {
+    const savedState = localStorage.getItem(STORAGE_KEY);
+    if (savedState) {
+      state = Object.assign(state, JSON.parse(savedState));
+    } else {
+      // Pre-mark previously wrong questions from the Google Form score sheet
+      bank.forEach(q => { if (q.prevWrong) state.wrong[q.id] = true; });
+    }
+  } catch {}
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function buildDeck() {
+  if (mode === 'all' || mode === 'list') {
+    deck = bank.slice();
+  } else if (mode === 'wrong') {
+    deck = bank.filter(q => state.wrong[q.id]);
+  } else if (mode === 'star') {
+    deck = bank.filter(q => state.stars[q.id]);
+  }
+  if (currentIdx >= deck.length) currentIdx = Math.max(0, deck.length - 1);
+}
+
+function setMode(m) {
+  mode = m;
+  ['All','Wrong','Star','List'].forEach(k => {
+    document.getElementById('mode' + k).classList.toggle('active', k.toLowerCase() === m);
+  });
+  buildDeck();
+  currentIdx = 0;
+  render();
+}
+
+function shuffleDeck() {
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  currentIdx = 0;
+  render();
+}
+
+function toggleShuffleOpt() {
+  state.shuffleOpt = !state.shuffleOpt;
+  document.getElementById('btnShuffleOpt').textContent = '選項亂數：' + (state.shuffleOpt ? '開' : '關');
+  saveState();
+  render();
+}
+
+function resetProgress() {
+  if (!confirm('確定要清除所有作答紀錄嗎？（收藏與已匯入題庫會保留）')) return;
+  state.answers = {};
+  state.wrong = {};
+  saveState();
+  buildDeck();
+  currentIdx = 0;
+  render();
+}
+
+function updateStats() {
+  const total = bank.length;
+  const answeredIds = Object.keys(state.answers).filter(id => bank.some(q => q.id === id));
+  const correctCount = answeredIds.filter(id => {
+    const q = bank.find(item => item.id === id);
+    return q && state.answers[id] === q.answer;
+  }).length;
+  const wrongCount = bank.filter(q => state.wrong[q.id]).length;
+
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statAnswered').textContent = answeredIds.length;
+  document.getElementById('statAccuracy').textContent = answeredIds.length ? Math.round((correctCount / answeredIds.length) * 100) + '%' : '0%';
+  document.getElementById('statWrong').textContent = wrongCount;
+  document.getElementById('progressBar').style.width = total ? Math.round((answeredIds.length / total) * 100) + '%' : '0%';
+}
+
+function getOptionOrder(q) {
+  const idxs = q.options.map((_, i) => i);
+  if (!state.shuffleOpt) return idxs;
+  // deterministic per-question pseudo-shuffle when un-answered so UI doesn't jump
+  let seed = 0;
+  for (let i = 0; i < q.id.length; i++) seed = (seed * 31 + q.id.charCodeAt(i)) % 9973;
+  for (let i = idxs.length - 1; i > 0; i--) {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    const j = seed % (i + 1);
+    [idxs[i], idxs[j]] = [idxs[j], idxs[i]];
+  }
+  return idxs;
+}
+
+function selectOption(qId, optIdx) {
+  const q = bank.find(item => item.id === qId);
+  if (!q) return;
+  state.answers[qId] = optIdx;
+  if (optIdx === q.answer) {
+    delete state.wrong[qId];
+  } else {
+    state.wrong[qId] = true;
+  }
+  saveState();
+  render();
+}
+
+function toggleStar(qId) {
+  if (state.stars[qId]) delete state.stars[qId];
+  else state.stars[qId] = true;
+  saveState();
+  render();
+}
+
+function renderListMode(panel) {
+  document.getElementById('navPanel').style.display = 'none';
+  panel.innerHTML = `<h3 style="margin-top:0;">題庫速覽（共 ${bank.length} 題）</h3>` + bank.map((q, idx) => `
+    <div class="list-item">
+      <div class="q">${idx + 1}. ${(q.prevWrong || state.wrong[q.id]) ? '<span class="badge wrong">錯題</span> ' : ''}${escapeHtml(q.q)}</div>
+      <div class="ans">正確答案：${LETTERS[q.answer]}. ${escapeHtml(q.options[q.answer] || '')}</div>
+    </div>
+  `).join('');
+}
+
+function render() {
+  updateStats();
+  document.getElementById('btnShuffleOpt').textContent = '選項亂數：' + (state.shuffleOpt ? '開' : '關');
+  const panel = document.getElementById('quizPanel');
+  if (mode === 'list') {
+    renderListMode(panel);
+    return;
+  }
+  document.getElementById('navPanel').style.display = 'block';
+
+  if (deck.length === 0) {
+    panel.innerHTML = `<div class="empty">目前這個分類沒有題目 🎉<br><br><button class="primary" onclick="setMode('all')">回到全部題目</button></div>`;
+    document.getElementById('qGrid').innerHTML = '';
+    return;
+  }
+
+  const q = deck[currentIdx];
+  const userAns = state.answers[q.id];
+  const hasAnswered = userAns !== undefined;
+  const order = getOptionOrder(q);
+  const isStar = !!state.stars[q.id];
+  const isWrong = !!state.wrong[q.id];
+
+  const optionsHtml = order.map((origIdx, dispIdx) => {
+    let cls = 'opt';
+    if (hasAnswered) {
+      if (origIdx === q.answer) cls += ' correct';
+      else if (origIdx === userAns && userAns !== q.answer) cls += ' incorrect';
+    }
+    return `
+      <button class="${cls}" onclick="selectOption('${q.id}', ${origIdx})">
+        <span class="key">${LETTERS[dispIdx]}</span>
+        <span>${escapeHtml(q.options[origIdx])}</span>
+      </button>
+    `;
+  }).join('');
+
+  let fbHtml = '';
+  if (hasAnswered) {
+    if (userAns === q.answer) {
+      fbHtml = `<div class="feedback ok">✅ 答對了！正確答案：<strong>${escapeHtml(q.options[q.answer])}</strong></div>`;
+    } else {
+      fbHtml = `<div class="feedback bad">❌ 答錯了，已自動加入錯題本。正確答案：<strong>${escapeHtml(q.options[q.answer])}</strong></div>`;
+    }
+  }
+
+  panel.innerHTML = `
+    <div class="q-meta">
+      <div>
+        <span class="badge">第 ${currentIdx + 1} / ${deck.length} 題</span>
+        <span class="badge" style="margin-left:6px;background:#eef2f7;color:#475569;">題號 ${escapeHtml(q.id)}</span>
+        ${isWrong ? '<span class="badge wrong" style="margin-left:6px;">錯題本</span>' : ''}
+      </div>
+      <button onclick="toggleStar('${q.id}')">${isStar ? '★ 已收藏' : '☆ 收藏'}</button>
+    </div>
+    <div class="q-text">${escapeHtml(q.q)}</div>
+    <div class="options">${optionsHtml}</div>
+    ${fbHtml}
+    <div class="nav-row">
+      <button onclick="go(-1)" ${currentIdx === 0 ? 'disabled' : ''}>← 上一題</button>
+      <span style="font-size:0.85rem;color:var(--muted);">提示：按鍵盤 ← / → 切題</span>
+      <button class="primary" onclick="go(1)" ${currentIdx === deck.length - 1 ? 'disabled' : ''}>下一題 →</button>
+    </div>
+  `;
+
+  document.getElementById('qGrid').innerHTML = deck.map((item, i) => {
+    let cls = 'q-dot';
+    if (i === currentIdx) cls += ' current';
+    const a = state.answers[item.id];
+    if (a !== undefined) cls += (a === item.answer ? ' ok' : ' bad');
+    return `<button class="${cls}" onclick="jump(${i})">${i + 1}</button>`;
+  }).join('');
+}
+
+function go(delta) {
+  const next = currentIdx + delta;
+  if (next >= 0 && next < deck.length) {
+    currentIdx = next;
+    render();
+  }
+}
+function jump(i) { currentIdx = i; render(); }
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function importGoogleFormHTML(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(e.target.result, 'text/html');
+    const items = doc.querySelectorAll('.Qr7Oae[role="listitem"]');
+    const parsed = [];
+    items.forEach((item, idx) => {
+      const heading = item.querySelector('[role="heading"] .M7eMe');
+      if (!heading) return;
+      const qText = heading.innerHTML
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<div[^>]*>/gi, '\n')
+        .replace(/<\/div>/gi, '')
+        .replace(/<[^>]+>/g, '')
+        .replace(/&nbsp;/g, ' ')
+        .trim();
+      if (!qText || qText === '電子郵件') return;
+
+      const optEls = item.querySelectorAll('[role="radiogroup"] [role="radio"]');
+      const options = [];
+      let selectedVal = null;
+      optEls.forEach(el => {
+        const val = (el.getAttribute('data-value') || '').trim();
+        if (val) options.push(val);
+        if (el.getAttribute('aria-checked') === 'true') selectedVal = val;
+      });
+      if (options.length < 2) return;
+
+      // Correct answer block (shown when wrong) or selected value (when right)
+      const correctEl = item.querySelector('.D42QGf [role="radio"]');
+      const isRight = !!item.querySelector('[aria-label="答對"]');
+      let ansVal = correctEl ? (correctEl.getAttribute('data-value') || '').trim() : (isRight ? selectedVal : null);
+      const ansIdx = ansVal ? options.indexOf(ansVal) : -1;
+      if (ansIdx === -1) return;
+
+      const m = qText.match(/(\d+\.\d+)\s*$/);
+      const id = m ? m[1] : 'Q' + (idx + 1);
+      parsed.push({ id, q: qText, options, answer: ansIdx, prevWrong: !isRight });
+    });
+
+    if (parsed.length === 0) {
+      alert('未能解析到題目，請確認匯入的是 Google 表單檢視分數頁面的完整 .html 檔案。');
+      return;
+    }
+    bank = parsed;
+    localStorage.setItem(BANK_KEY, JSON.stringify(bank));
+    state.answers = {};
+    state.wrong = {};
+    bank.forEach(q => { if (q.prevWrong) state.wrong[q.id] = true; });
+    saveState();
+    buildDeck();
+    currentIdx = 0;
+    document.getElementById('importNote').innerHTML = `✅ 已成功匯入完整題庫，共解析出 <strong>${parsed.length} 題</strong>！（原本答錯的題目已自動加入錯題本）`;
+    render();
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+document.addEventListener('keydown', e => {
+  if (mode === 'list') return;
+  if (e.key === 'ArrowRight') go(1);
+  if (e.key === 'ArrowLeft') go(-1);
+});
+
+loadData();
+buildDeck();
+render();
+</script>
+</body>
+</html>
